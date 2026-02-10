@@ -1,0 +1,56 @@
+# Project files
+.git
+.github
+.gitignore
+.gitkeep
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pip-log.txt
+
+# Node
+node_modules
+dist
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.egg-info
+.Python
+venv
+env
+ENV
+
+# ML Models
+*.h5
+*.pkl
+*.joblib
+
+# Database
+*.db
+*.sqlite
+
+# Cache
+.cache
+.pytest_cache

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>StockProphet | Predict</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">📈 StockProphet</a>
+    <div class="navbar-links">
+      <a href="index.html">Home</a>
+      <a href="predict.html" class="active">Predict</a>
+      <a href="analyze.html">Analyze</a>
+      <a href="about.html">About</a>
+    </div>
+  </nav>
+
+  <div class="container grid" style="grid-template-columns: 1fr 3fr;">
+    
+    <!-- Sidebar -->
+    <div class="card">
+      <h3>New Prediction</h3>
+      <div class="input-group mt-1">
+        <input type="text" id="symbolInp" class="input" placeholder="Symbol (e.g. NVDA)">
+      </div>
+      <div id="predResults" class="autocomplete-results" style="position:relative;"></div>
+      
+      <div style="margin-top:1rem;">
+        <label class="text-secondary" style="font-size:0.875rem;">Forecast Days:</label>
+        <select id="daysInp" class="input mt-1">
+          <option value="7">7 Days</option>
+          <option value="15" selected>15 Days</option>
+          <option value="30">30 Days</option>
+        </select>
+      </div>
+      
+      <button class="btn mt-1" style="width:100%;" onclick="runPrediction()">Generate Forecast</button>
+      
+      <div id="watchlistBtnContainer" class="mt-1 text-center" style="display:none;">
+        <button class="btn" style="background:var(--accent); width:100%; border-radius:20px;" onclick="addToWatchlist()">⭐ Add to Watchlist</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="card" id="mainPanels">
+      <div id="prompt" class="text-center text-secondary" style="padding: 4rem 0;">
+        Enter a stock symbol to generate a prediction.
+      </div>
+
+      <div id="loading" class="text-center" style="display:none; padding:4rem 0;">
+        <div class="loader"></div>
+        <p class="mt-1 text-secondary">Analyzing historical data & calculating regression vectors...</p>
+      </div>
+
+      <div id="resultsPanel" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+          <div>
+            <h2 id="rSymbol" style="font-size:2rem; color:var(--primary);">---</h2>
+            <div id="rPrice" style="font-size:1.5rem; color:var(--text-secondary);">---</div>
+          </div>
+          <div class="text-right">
+            <div class="text-secondary">Algorithm Confidence</div>
+            <div id="rConf" style="font-size:2rem; font-weight:bold; color:var(--accent);">--%</div>
+          </div>
+        </div>
+
+        <div style="height: 400px; margin-bottom: 2rem;">
+          <canvas id="predChart"></canvas>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+          <div>
+            <h3 style="margin-bottom:1rem;">Technical Overview</h3>
+            <table class="table">
+              <tr><th>SMA (20)</th><td id="tSma20">--</td></tr>
+              <tr><th>SMA (50)</th><td id="tSma50">--</td></tr>
+              <tr><th>EMA (12)</th><td id="tEma12">--</td></tr>
+              <tr><th>EMA (26)</th><td id="tEma26">--</td></tr>
+              <tr><th>MACD</th><td id="tMacd">--</td></tr>
+              <tr><th>RSI</th><td id="tRsi">--</td></tr>
+              <tr><th>Volatility</th><td id="tVol">--</td></tr>
+            </table>
+          </div>
+          <div>
+            <h3 style="margin-bottom:1rem;">Price Targets (Closing)</h3>
+            <div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+              <table class="table" style="margin-top:0;">
+                <thead><tr><th style="background:var(--bg-dark);position:sticky;top:0;">Date</th><th style="background:var(--bg-dark);position:sticky;top:0;">Forecast</th></tr></thead>
+                <tbody id="forecastTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    setupAutocomplete('symbolInp', 'predResults');
+    let chartInstance = null;
+    let currentSymbol = null;
+
+    // Auto-predict if symbol provided in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('symbol')) {
+      document.getElementById('symbolInp').value = urlParams.get('symbol');
+      runPrediction();
+    }
+
+    async function runPrediction() {
+      const symbol = document.getElementById('symbolInp').value.trim().toUpperCase();
+      const days = document.getElementById('daysInp').value;
+      
+      if (!symbol) return alert('Enter a symbol first');
+
+      document.getElementById('prompt').style.display = 'none';
+      document.getElementById('resultsPanel').style.display = 'none';
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('watchlistBtnContainer').style.display = 'none';
+
+      try {
+        currentSymbol = symbol;
+        const res = await api.post('/predictions/predict', { symbol, days });
+        
+        // Fetch raw history solely for the chart
+        const hist = await api.get(`/stocks/data/${symbol}?days=60`);
+        
+        renderResults(res, hist.dates, hist.closes);
+        document.getElementById('watchlistBtnContainer').style.display = 'block';
+      } catch (err) {
+        alert(err.message);
+        document.getElementById('prompt').style.display = 'block';
+        document.getElementById('prompt').innerHTML = `<span class="text-red">${err.message}</span>`;
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    function renderResults(data, pastDates, pastPrices) {
+      document.getElementById('resultsPanel').style.display = 'block';
+      
+      document.getElementById('rSymbol').textContent = data.symbol;
+      document.getElementById('rPrice').textContent = `Current: $${data.currentPrice.toFixed(2)}`;
+      
+      const conf = document.getElementById('rConf');
+      conf.textContent = `${data.confidence}%`;
+      conf.style.color = data.confidence > 75 ? 'var(--accent)' : data.confidence > 50 ? 'orange' : 'var(--danger)';
+
+      const t = data.technicalIndicators;
+      document.getElementById('tSma20').textContent = t.sma20;
+      document.getElementById('tSma50').textContent = t.sma50;
+      document.getElementById('tEma12').textContent = t.ema12;
+      document.getElementById('tEma26').textContent = t.ema26;
+      document.getElementById('tMacd').textContent = t.macd;
+      
+      const rsiEl = document.getElementById('tRsi');
+      rsiEl.textContent = t.rsi;
+      rsiEl.style.color = t.rsi > 70 ? 'var(--danger)' : t.rsi < 30 ? 'var(--accent)' : 'var(--text-primary)';
+      
+      document.getElementById('tVol').textContent = `${t.volatility}%`;
+
+      const tbody = document.getElementById('forecastTable');
+      tbody.innerHTML = data.dates.map((d, i) => {
+        const p = data.predictedPrices[i];
+        const color = p > data.currentPrice ? 'var(--accent)' : 'var(--danger)';
+        return `<tr><td style="color:var(--text-secondary);">${d}</td><td style="color:${color};font-weight:bold;">$${p.toFixed(2)}</td></tr>`;
+      }).join('');
+
+      renderChart(pastDates, pastPrices, data.dates, data.predictedPrices);
+    }
+
+    function renderChart(histD, histP, predD, predP) {
+      const ctx = document.getElementById('predChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      // Combine arrays but pad prediction array with nulls to shift it to the right
+      const labels = [...histD, ...predD];
+      const historyData = [...histP, ...Array(predD.length).fill(null)];
+      
+      // Pad pred with nulls on the left, but connect the lines by putting the last hist point
+      const lastHistVal = histP[histP.length - 1];
+      const predictionData = [...Array(histD.length - 1).fill(null), lastHistVal, ...predP];
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Historical',
+              data: historyData,
+              borderColor: '#94a3b8',
+              backgroundColor: 'rgba(148, 163, 184, 0.1)',
+              fill: true,
+              tension: 0.1,
+              pointRadius: 0,
+            },
+            {
+              label: 'Forecast',
+              data: predictionData,
+              borderColor: '#3b82f6',
+              borderDash: [5, 5],
+              tension: 0.2,
+              pointRadius: 2,
+              pointBackgroundColor: '#3b82f6'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#f8fafc' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+            y: { ticks: { color: '#94a3b8', callback: v => '$' + v }, grid: { color: '#334155' } }
+          }
+        }
+      });
+    }
+
+    async function addToWatchlist() {
+      if(!currentSymbol) return;
+      try {
+        await api.post('/stocks/watchlist', { symbol: currentSymbol });
+        alert(`${currentSymbol} saved to watchlist!`);
+      } catch(e) {
+        alert('Could not save to DB (likely running in offline mode).');
+      }
+    }
+  </script>
+</body>
+</html>

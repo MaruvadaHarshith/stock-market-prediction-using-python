@@ -1,13 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stock Prophet - AI-Powered Stock Price Prediction</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <title>StockProphet | Home</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .hero { text-align: center; padding: 4rem 1rem; }
+    .hero h1 { font-size: 3rem; margin-bottom: 1rem; color: var(--primary); }
+    .hero p { font-size: 1.25rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto 2rem; }
+    
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-top: 3rem; }
+    .feature-icon { font-size: 2.5rem; margin-bottom: 1rem; color: var(--accent); }
+    
+    .pulse-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">📈 StockProphet</a>
+    <div class="navbar-links">
+      <a href="index.html" class="active">Home</a>
+      <a href="predict.html">Predict</a>
+      <a href="analyze.html">Analyze</a>
+      <a href="about.html">About</a>
+    </div>
+  </nav>
+
+  <div class="container hero">
+    <h1>Predict Tomorrow's Markets, Today.</h1>
+    <p>Leverage our advanced Linear Regression & Weighted Moving Average algorithms to analyze trends and forecast stock prices instantly.</p>
+    
+    <div style="max-width: 500px; margin: 0 auto; position: relative;">
+      <div class="input-group">
+        <input type="text" id="searchInput" class="input" placeholder="Enter stock symbol (e.g. AAPL, TSLA)" autocomplete="off">
+        <button class="btn" onclick="predictSearch()">Predict</button>
+      </div>
+      <div id="searchResults" class="autocomplete-results"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card mb-2 text-center">
+      <h2>Live Market Pulse</h2>
+      <div id="pulseGrid" class="pulse-grid">
+        <div class="loader"></div>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="card text-center">
+        <div class="feature-icon">🧠</div>
+        <h3>AI-Powered Algorithm</h3>
+        <p class="text-secondary mt-1">Blends long-term regression trends with short-term moving average momentum for accurate predictions.</p>
+      </div>
+      <div class="card text-center">
+        <div class="feature-icon">📊</div>
+        <h3>Technical Analysis</h3>
+        <p class="text-secondary mt-1">Comprehensive breakdown of SMA, EMA, MACD, and RSI to help you verify our algorithmic insights.</p>
+      </div>
+      <div class="card text-center">
+        <div class="feature-icon">⚡</div>
+        <h3>Blazing Fast</h3>
+        <p class="text-secondary mt-1">Written in pure HTML, CSS, and JS. Directly fetches live data with zero frontend bloat via Node.js.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    setupAutocomplete('searchInput', 'searchResults', (sym) => {
+      window.location.href = `predict.html?symbol=${sym}`;
+    });
+
+    function predictSearch() {
+      const sym = document.getElementById('searchInput').value;
+      if (sym) window.location.href = `predict.html?symbol=${sym}`;
+    }
+
+    async function loadPulse() {
+      const symbols = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA'];
+      const grid = document.getElementById('pulseGrid');
+      
+      try {
+        const promises = symbols.map(s => api.get(`/stocks/price/${s}`));
+        const results = await Promise.allSettled(promises);
+        
+        grid.innerHTML = results.map((res, i) => {
+          if (res.status === 'fulfilled') {
+            return `
+              <div style="background: var(--bg-dark); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
+                <div style="font-weight: bold; color: var(--primary);">${res.value.symbol}</div>
+                <div style="font-size: 1.25rem;">$${res.value.currentPrice.toFixed(2)}</div>
+              </div>`;
+          }
+          return `<div style="padding: 1rem; color: var(--danger);">Failed</div>`;
+        }).join('');
+      } catch(e) {
+        grid.innerHTML = `<div class="text-red">Failed to load market pulse.</div>`;
+      }
+    }
+    
+    loadPulse();
+  </script>
+</body>
 </html>

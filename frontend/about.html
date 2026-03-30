@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>StockProphet | About & API Document</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .code-block { background: #000; color: #10b981; padding: 1rem; border-radius: 8px; font-family: monospace; overflow-x: auto; margin-top: 0.5rem; }
+    h3 { margin-top: 2rem; color: var(--primary); }
+    hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">📈 StockProphet</a>
+    <div class="navbar-links">
+      <a href="index.html">Home</a>
+      <a href="predict.html">Predict</a>
+      <a href="analyze.html">Analyze</a>
+      <a href="about.html" class="active">About</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h1 class="text-center" style="margin-bottom:1rem; font-size:3rem;">Architectural Overview</h1>
+      <p class="text-secondary text-center" style="max-width:700px; margin:0 auto;">
+        An in-depth look at how StockProphet is built, the predictive algorithms handling forecasting, and how to utilize the internal REST API.
+      </p>
+
+      <hr>
+
+      <h3>Technology Stack</h3>
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+        <div style="background:var(--bg-dark); padding:1.5rem; border-radius:8px;">
+          <h4 style="color:white; margin-bottom:0.5rem;">Frontend</h4>
+          <ul style="color:var(--text-secondary); padding-left:1.5rem;">
+            <li>HTML5 Semantic tags</li>
+            <li>CSS3 Variables & Glassmorphism</li>
+            <li>Vanilla JavaScript (No Frameworks)</li>
+            <li>Chart.js Integration</li>
+          </ul>
+        </div>
+        <div style="background:var(--bg-dark); padding:1.5rem; border-radius:8px;">
+          <h4 style="color:white; margin-bottom:0.5rem;">Backend</h4>
+          <ul style="color:var(--text-secondary); padding-left:1.5rem;">
+            <li>Node.js</li>
+            <li>Express.js Routing</li>
+            <li>node-fetch (Yahoo Finance Proxy)</li>
+          </ul>
+        </div>
+        <div style="background:var(--bg-dark); padding:1.5rem; border-radius:8px;">
+          <h4 style="color:white; margin-bottom:0.5rem;">Database</h4>
+          <ul style="color:var(--text-secondary); padding-left:1.5rem;">
+            <li>MongoDB</li>
+            <li>Mongoose ODM</li>
+            <li>Graceful failing (Works offline)</li>
+          </ul>
+        </div>
+      </div>
+
+      <hr>
+
+      <h3>Prediction Algorithm Explaination</h3>
+      <p class="text-secondary">
+        Instead of utilizing complex Deep Learning pipelines (like TensorFlow LSTM) which require heavy processing, this iteration of StockProphet relies on a highly optimized algorithmic blend written entirely in JavaScript.
+      </p>
+      
+      <div style="margin-top:1.5rem; border-left:4px solid var(--primary); padding-left:1rem;">
+        <h4 style="color:white;">Phase 1: Linear Regression</h4>
+        <p class="text-secondary" style="font-size:0.9rem;">Calculates the overall trend slope and intercept line via the Least Squares approach over the past 20-100 days.</p>
+      </div>
+
+      <div style="margin-top:1.5rem; border-left:4px solid var(--accent); padding-left:1rem;">
+        <h4 style="color:white;">Phase 2: Weighted Moving Average (WMA)</h4>
+        <p class="text-secondary" style="font-size:0.9rem;">Assigns higher mathematical weight to the most recent stock closes to capture short-term momentum rather than historical lag.</p>
+      </div>
+
+      <div style="margin-top:1.5rem; border-left:4px solid var(--danger); padding-left:1rem;">
+        <h4 style="color:white;">Phase 3: The Blend & Noise</h4>
+        <p class="text-secondary" style="font-size:0.9rem;">The output is a 60/40 blend of the Regression trajectory + WMA momentum. A stochastic noise generator (±0.5%) is applied to simulate true market microstructure volatility.</p>
+      </div>
+
+      <hr>
+
+      <h3>API Reference</h3>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Endpoint</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong style="color:var(--primary)">GET</strong></td>
+            <td><code>/api/stocks/data/:symbol?days=100</code></td>
+            <td>Fetches OHLCV historical arrays for rendering.</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--primary)">GET</strong></td>
+            <td><code>/api/stocks/indicators/:symbol</code></td>
+            <td>Calculates SMA, EMA, MACD, RSI natively.</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--primary)">GET</strong></td>
+            <td><code>/api/stocks/search?keywords=apple</code></td>
+            <td>Proxy to Yahoo autocomplete for symbols.</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--accent)">POST</strong></td>
+            <td><code>/api/predictions/predict</code></td>
+            <td>Pass {symbol, days}. Returns generated array & confidence.</td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+</body>
+</html>

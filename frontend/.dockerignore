@@ -1,9 +1,0 @@
-# Frontend .dockerignore
-node_modules
-npm-debug.log
-dist
-.git
-.gitignore
-.env*
-.vscode
-.idea
